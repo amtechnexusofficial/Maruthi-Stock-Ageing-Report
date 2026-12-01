@@ -1,0 +1,3 @@
+name = "maruthi-stock-ageing-report"
+pages_build_output_dir = "."
+compatibility_date = "2025-10-01"

@@ -58,6 +58,23 @@ async function ingestFile(file, date) {
   return snap;
 }
 
+// ---------- storage: server API first, IndexedDB fallback ----------
+
+async function saveSnap(snap) {
+  try { await saveSnapshotApi(snap); return "server"; }
+  catch { await DB.put(snap); return "local"; }
+}
+
+async function loadSnaps() {
+  try { return await loadSnapshotsApi(); }
+  catch { return await DB.all(); }
+}
+
+async function deleteSnap(date) {
+  try { await deleteSnapshotApi(date); }
+  catch { await DB.del(date); }
+}
+
 // ---------- filters ----------
 
 function branchShort(o) {
@@ -497,7 +514,7 @@ async function renderUploads() {
       if (!confirm(`Delete the snapshot for ${d}? This cannot be undone.`)) return;
       b.disabled = true;
       try {
-        await DB.del(d);
+        await deleteSnap(d);
         state.snapshots = state.snapshots.filter((s) => s.date !== d);
         toast(`Deleted ${d}`);
         renderUploads(); refresh();
@@ -618,8 +635,10 @@ async function boot() {
     btn.disabled = true; btn.textContent = "Parsing…";
     try {
       const snap = await ingestFile(file, date);
-      await DB.put(snap);
-      toast(`Saved ${date}: ${snap.rows.length.toLocaleString()} parts from ${file.name}`);
+      const where = await saveSnap(snap);
+      toast(where === "server"
+        ? `Saved to server ${date}: ${snap.rows.length.toLocaleString()} parts`
+        : `Saved locally ${date}: ${snap.rows.length.toLocaleString()} parts (server unreachable)`);
       renderUploads(); refresh();
     } catch (e) {
       toast(`Parse failed: ${e.message}`);
@@ -635,16 +654,16 @@ async function boot() {
     try {
       const snap = await ingestFile(file, date);
       if (!confirm(`Replace ${date} with ${snap.rows.length.toLocaleString()} parts from ${file.name}?`)) return;
-      await DB.put(snap);
-      toast(`Replaced ${date}`);
+      const where = await saveSnap(snap);
+      toast(where === "server" ? `Replaced ${date} on server` : `Replaced ${date} locally (server unreachable)`);
       renderUploads(); refresh();
     } catch (e) { toast(`Replace failed: ${e.message}`); }
   });
 
   try {
-    state.snapshots = await DB.all();
+    state.snapshots = await loadSnaps();
   } catch (e) {
-    $("uploadsBody").innerHTML = `<p class="muted">Local store unavailable.</p>`;
+    $("uploadsBody").innerHTML = `<p class="muted">No store available.</p>`;
   }
   renderUploads();
   if (state.snapshots.length) refresh();
