@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parts Ageing Dashboard — Admin</title>
+<link rel="stylesheet" href="styles.css">
+<script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js"></script>
+</head>
+<body>
+<header>
+  <h1>Stock Ageing Dashboard <span class="badge">Admin</span></h1>
+</header>
+
+<section id="sourcePanel" class="panel">
+  <h2>Data source</h2>
+  <div class="source-row">
+    <div class="source-block">
+      <h3>Load the ageing workbook</h3>
+      <p class="muted">Choose the multi-sheet xlsx (e.g. "ageing 30-11.xlsx").</p>
+      <input type="file" id="localFiles" accept=".xlsx,.xls">
+      <div class="date-row">
+        <label class="dd-name" for="snapDate">As on</label>
+        <input type="date" id="snapDate">
+        <button id="loadLocalBtn" class="btn">Load file</button>
+      </div>
+    </div>
+    <div class="source-block">
+      <h3>Upload history</h3>
+      <div id="uploadsBody"></div>
+    </div>
+  </div>
+</section>
+
+<input type="file" id="replaceInput" accept=".xlsx,.xls" hidden>
+
+<div class="view-toggle-wrap">
+  <div class="view-toggle">
+    <button type="button" class="vt-btn active" data-measure="value">Value (₹ lakh)</button>
+    <button type="button" class="vt-btn" data-measure="qty">Qty (units)</button>
+  </div>
+</div>
+
+<section id="filterPanel" class="panel" hidden>
+  <h2>Filters</h2>
+  <div class="filter-row">
+    <div class="dd-group"><span class="dd-name">Date</span>
+      <div class="dd" id="fDate"><button type="button" class="dd-btn">All</button><div class="dd-menu"></div></div></div>
+    <div class="dd-group"><span class="dd-name">Branch</span>
+      <div class="dd" id="fBranch"><button type="button" class="dd-btn">All</button><div class="dd-menu"></div></div></div>
+    <div class="dd-group"><span class="dd-name">Category</span>
+      <div class="dd" id="fCat"><button type="button" class="dd-btn">All</button><div class="dd-menu"></div></div></div>
+    <div class="dd-group"><span class="dd-name">Search</span>
+      <input type="search" id="fSearch" class="search-input" placeholder="Part no / description / model"></div>
+    <button id="clearFilters" class="btn">Clear</button>
+  </div>
+  <p id="rowStats" class="muted"></p>
+</section>
+
+<main id="tablesArea"></main>
+
+<footer class="muted">
+  <p>Data is stored locally in this browser (IndexedDB). Server sync lands when the app is deployed.</p>
+</footer>
+
+<script src="config.js"></script>
+<script src="transform.js"></script>
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
