@@ -104,6 +104,13 @@ header .muted { color: rgba(255, 255, 255, .75); }
   border-radius: 8px; background: #fafbfd; font-size: 13px; color: #1a1a1a;
 }
 .search-input.pw { min-width: 0; width: 150px; }
+
+.link {
+  border: none; background: none; padding: 0; margin-top: 8px;
+  color: #16324f; font-size: 12px; font-weight: 600; cursor: pointer;
+  text-decoration: underline;
+}
+.link:hover { color: #0f2438; }
 .search-input:focus { border-color: #16324f; outline: none; box-shadow: 0 0 0 3px rgba(22, 50, 79, .12); background: #fff; }
 
 .btn {

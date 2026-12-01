@@ -33,6 +33,17 @@ async function loadSnapshotsApi() {
   return data.snapshots || [];
 }
 
+// Change the stored upload password. Throws 401 if `current` is wrong.
+async function changePasswordApi(current, next) {
+  const r = await fetch(`${API_BASE}/api/password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ current, next }),
+  });
+  if (!r.ok) throw await apiError(r);
+  return r.json();
+}
+
 async function deleteSnapshotApi(date, token) {
   const r = await fetch(`${API_BASE}/api/snapshot?date=${encodeURIComponent(date)}`, {
     method: "DELETE",

@@ -641,6 +641,27 @@ async function boot() {
   $("uploadKey").addEventListener("input", () =>
     sessionStorage.setItem("upkey", $("uploadKey").value));
 
+  // Change-password form: verifies current password server-side, then
+  // stores the new one in Neon.
+  $("pwToggle").addEventListener("click", () => {
+    $("pwForm").hidden = !$("pwForm").hidden;
+  });
+  $("pwSave").addEventListener("click", async () => {
+    const next = $("pwNew").value;
+    if (next !== $("pwConfirm").value) { toast("Passwords don't match"); return; }
+    if (next.length < 6) { toast("New password needs at least 6 characters"); return; }
+    try {
+      await changePasswordApi(uploadToken(), next);
+      $("uploadKey").value = next;
+      sessionStorage.setItem("upkey", next);
+      $("pwNew").value = $("pwConfirm").value = "";
+      $("pwForm").hidden = true;
+      toast("Upload password updated");
+    } catch (e) {
+      toast(e.status === 401 ? "Current password is wrong" : `Change failed: ${e.message}`);
+    }
+  });
+
   $("localFiles").addEventListener("change", () => {
     const f = $("localFiles").files[0];
     if (f) { const d = dateFromFilename(f.name); if (d) $("snapDate").value = d; }
