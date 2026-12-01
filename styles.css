@@ -103,6 +103,7 @@ header .muted { color: rgba(255, 255, 255, .75); }
   min-width: 220px; padding: 8px 12px; border: 1px solid #d4d9e2;
   border-radius: 8px; background: #fafbfd; font-size: 13px; color: #1a1a1a;
 }
+.search-input.pw { min-width: 0; width: 150px; }
 .search-input:focus { border-color: #16324f; outline: none; box-shadow: 0 0 0 3px rgba(22, 50, 79, .12); background: #fff; }
 
 .btn {

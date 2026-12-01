@@ -17,6 +17,13 @@ function json(obj, status = 200) {
   });
 }
 
+// Writes require the upload password. Set UPLOAD_TOKEN in Pages env vars;
+// while unset, writes stay open (local/dev convenience).
+function authed(request, env) {
+  if (!env.UPLOAD_TOKEN) return true;
+  return request.headers.get("x-upload-token") === env.UPLOAD_TOKEN;
+}
+
 let tableReady = false;
 async function ensureTable(sql) {
   if (tableReady) return;
@@ -34,6 +41,7 @@ export async function onRequestOptions() {
 
 // POST /api/snapshot  {date, updatedAt, bands, rows, meta}
 export async function onRequestPost({ request, env }) {
+  if (!authed(request, env)) return json({ error: "unauthorized" }, 401);
   const sql = neon(env.DATABASE_URL);
   try {
     const body = await request.json();
@@ -52,6 +60,7 @@ export async function onRequestPost({ request, env }) {
 
 // DELETE /api/snapshot?date=YYYY-MM-DD
 export async function onRequestDelete({ request, env }) {
+  if (!authed(request, env)) return json({ error: "unauthorized" }, 401);
   const sql = neon(env.DATABASE_URL);
   try {
     const date = new URL(request.url).searchParams.get("date");

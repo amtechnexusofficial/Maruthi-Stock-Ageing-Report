@@ -60,9 +60,16 @@ async function ingestFile(file, date) {
 
 // ---------- storage: server API first, IndexedDB fallback ----------
 
+function uploadToken() {
+  return $("uploadKey")?.value || "";
+}
+
 async function saveSnap(snap) {
-  try { await saveSnapshotApi(snap); return "server"; }
-  catch { await DB.put(snap); return "local"; }
+  try { await saveSnapshotApi(snap, uploadToken()); return "server"; }
+  catch (e) {
+    if (e.status === 401 || e.status === 403) return "denied";
+    await DB.put(snap); return "local";
+  }
 }
 
 async function loadSnaps() {
@@ -71,8 +78,11 @@ async function loadSnaps() {
 }
 
 async function deleteSnap(date) {
-  try { await deleteSnapshotApi(date); }
-  catch { await DB.del(date); }
+  try { await deleteSnapshotApi(date, uploadToken()); return "server"; }
+  catch (e) {
+    if (e.status === 401 || e.status === 403) return "denied";
+    await DB.del(date); return "local";
+  }
 }
 
 // ---------- filters ----------
@@ -514,7 +524,11 @@ async function renderUploads() {
       if (!confirm(`Delete the snapshot for ${d}? This cannot be undone.`)) return;
       b.disabled = true;
       try {
-        await deleteSnap(d);
+        const where = await deleteSnap(d);
+        if (where === "denied") {
+          toast("Upload password needed to delete on the server");
+          b.disabled = false; return;
+        }
         state.snapshots = state.snapshots.filter((s) => s.date !== d);
         toast(`Deleted ${d}`);
         renderUploads(); refresh();
@@ -622,6 +636,11 @@ function wireFilters() {
 async function boot() {
   wireFilters();
 
+  // Keep the upload password for this tab session only (never on disk).
+  $("uploadKey").value = sessionStorage.getItem("upkey") || "";
+  $("uploadKey").addEventListener("input", () =>
+    sessionStorage.setItem("upkey", $("uploadKey").value));
+
   $("localFiles").addEventListener("change", () => {
     const f = $("localFiles").files[0];
     if (f) { const d = dateFromFilename(f.name); if (d) $("snapDate").value = d; }
@@ -638,6 +657,8 @@ async function boot() {
       const where = await saveSnap(snap);
       toast(where === "server"
         ? `Saved to server ${date}: ${snap.rows.length.toLocaleString()} parts`
+        : where === "denied"
+        ? "Wrong upload password — not saved"
         : `Saved locally ${date}: ${snap.rows.length.toLocaleString()} parts (server unreachable)`);
       renderUploads(); refresh();
     } catch (e) {
@@ -655,7 +676,9 @@ async function boot() {
       const snap = await ingestFile(file, date);
       if (!confirm(`Replace ${date} with ${snap.rows.length.toLocaleString()} parts from ${file.name}?`)) return;
       const where = await saveSnap(snap);
-      toast(where === "server" ? `Replaced ${date} on server` : `Replaced ${date} locally (server unreachable)`);
+      toast(where === "server" ? `Replaced ${date} on server`
+        : where === "denied" ? "Wrong upload password — not saved"
+        : `Replaced ${date} locally (server unreachable)`);
       renderUploads(); refresh();
     } catch (e) { toast(`Replace failed: ${e.message}`); }
   });
